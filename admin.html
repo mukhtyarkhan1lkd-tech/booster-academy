@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>पोस्ट डालें | Booster Academy</title>
+<link rel="icon" href="img/mark.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rozha+One&family=Hind:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:clamp(24px,5vw,72px);padding:36px max(5vw,16px) 80px}
+label{display:block;font-weight:700;margin:18px 0 6px}label small{font-weight:400;color:var(--soft)}
+textarea{min-height:230px;resize:vertical}h2{font-size:36px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#login{background:var(--gold);padding:24px max(5vw,16px) 30px}#login form{display:flex;gap:12px;max-width:720px;margin-top:12px}#login summary{cursor:pointer;font-weight:700;margin-top:14px}#login ol{padding-left:22px;max-width:70ch}
+#msg{margin:18px 0;font-weight:700;min-height:28px}#msg.bad{color:#b40c0c}#msg.ok{color:#0b6b3a}
+.item{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--rule);padding:10px 0}.item span{flex:1;line-height:1.35}
+.item button{min-height:44px;border:0;background:none;text-decoration:underline;cursor:pointer}
+aside .post{width:100%;pointer-events:none}aside h2{margin:0 0 14px}aside h2+div+h2{margin-top:36px}
+[hidden]{display:none!important}@media(max-width:900px){main{grid-template-columns:1fr}}@media(max-width:500px){.two,#login form{grid-template-columns:1fr;flex-direction:column}}
+</style>
+</head>
+<body>
+<header class="top"><a class="brand" href="index.html"><img src="img/mark.png" alt="" width="48" height="48"><span>Booster Academy<small>पोस्ट डालने का पेज</small></span></a><button class="btn line" id="out" hidden>लॉग आउट</button></header>
+<section id="login">
+  <h2>पहले चाबी डालें</h2>
+  <p>यह चाबी (GitHub token) सिर्फ इसी फ़ोन या कंप्यूटर के ब्राउज़र में सेव होती है। इसे किसी को न भेजें।</p>
+  <form><label class="sr" for="tok">GitHub token</label><input id="tok" type="password" autocomplete="off" placeholder="github_pat_…" required><button class="btn dark big">खोलें</button></form>
+  <details><summary>चाबी कैसे बनाएँ (एक बार का काम)</summary><ol>
+    <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub का token पेज</a> वेबसाइट वाले अकाउंट से खोलें।</li>
+    <li>Repository access में "Only select repositories" चुनकर सिर्फ <b id="rn"></b> चुनें।</li>
+    <li>Permissions में Contents को "Read and write" करें। बाकी कुछ न छेड़ें।</li>
+    <li>Generate token दबाएँ और मिली चाबी ऊपर डाल दें।</li></ol></details>
+</section>
+<main>
+  <form id="f">
+    <h2 id="ft">नई पोस्ट</h2>
+    <div class="two"><div><label for="type">प्रकार</label><select id="type"><option>सिलेबस</option><option>नोट्स</option><option>सूचना</option><option>क्लास</option><option>नया बैच</option><option>रिजल्ट</option></select></div>
+    <div><label for="date">तारीख</label><input id="date" type="date" required></div></div>
+    <label for="title">शीर्षक</label><input id="title" maxlength="120" required placeholder="जैसे: RAS Mains का पूरा सिलेबस">
+    <label for="body">पूरी जानकारी <small>(बड़ी हेडिंग के लिए लाइन के आगे ## और सूची के लिए - लगाएँ)</small></label><textarea id="body" required></textarea>
+    <label for="video">YouTube लिंक <small>(ज़रूरी नहीं)</small></label><input id="video" type="url" placeholder="https://www.youtube.com/watch?v=…">
+    <div class="two"><div><label for="image">फ़ोटो <small>(ज़रूरी नहीं)</small></label><input id="image" type="file" accept="image/*"></div>
+    <div><label for="pdf">PDF <small>(20 MB तक)</small></label><input id="pdf" type="file" accept="application/pdf"></div></div>
+    <p id="msg" role="status"></p>
+    <div class="row"><button class="btn gold big" id="go">वेबसाइट पर डालें</button><button class="btn dark big" type="button" id="cancel" hidden>बदलाव छोड़ें</button><a class="btn wa big" id="share" target="_blank" rel="noopener" hidden>WhatsApp पर भेजें</a></div>
+  </form>
+  <aside><h2>ऐसी दिखेगी</h2><div id="prev"></div><h2>पुरानी पोस्ट</h2><div id="old"></div></aside>
+</main>
+<script src="data/site.js?v=1"></script><script src="post.js?v=1"></script>
+<script>
+{
+const $ = s => document.getElementById(s), KEY = "booster-token", API = `https://api.github.com/repos/${SITE.repo}/contents/`;
+const base = location.href.replace(/admin\.html.*$/, "");
+let token = localStorage.getItem(KEY) || "", posts = [], editing = null, pic = "";
+$("rn").textContent = SITE.repo;
+const say = (t, c = "") => { $("msg").textContent = t; $("msg").className = c; };
+const today = () => { const d = new Date(); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-"); };
+const b64 = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.split(",")[1]); r.onerror = no; r.readAsDataURL(blob); });
+async function api(path, opt = {}) {
+  const r = await fetch(API + path + (opt.method ? "" : `?ref=${SITE.branch}&t=${Date.now()}`), { ...opt, headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json" } });
+  if (!r.ok) { const e = new Error({ 401: "चाबी गलत है या उसकी तारीख निकल गई है। नई चाबी डालें।", 403: "इस चाबी को लिखने की अनुमति नहीं है। Contents को Read and write करें।", 404: "इस चाबी से वेबसाइट की फ़ाइलें नहीं मिलीं। सही repository चुनें।", 409: "इसी समय किसी और ने पोस्ट डाली है। दोबारा दबाएँ।" }[r.status] || "GitHub से जवाब नहीं आया (" + r.status + ")। दोबारा कोशिश करें।"); e.status = r.status; throw e; }
+  return r.json();
+}
+const put = (path, content, message, sha) => api(path, { method: "PUT", body: JSON.stringify({ message, content, branch: SITE.branch, ...(sha && { sha }) }) });
+async function load() {
+  const f = await api("data/posts.json");
+  posts = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(f.content.replace(/\s/g, "")), c => c.charCodeAt(0))));
+  return f.sha;
+}
+/* हर बार ताज़ा सूची लेकर उसी में बदलाव करते हैं, ताकि कोई पोस्ट न मिटे */
+async function change(fn, message) { const sha = await load(); const next = fn(posts); await put("data/posts.json", await b64(new Blob([JSON.stringify(next, null, 2) + "\n"])), message, sha); posts = next; old(); }
+const shrink = async file => { const im = await createImageBitmap(file), k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = im.width * k; c.height = im.height * k; const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); return new Promise(ok => c.toBlob(ok, "image/jpeg", .86)); };
+const val = () => ({ type: $("type").value, title: $("title").value.trim() || "शीर्षक यहाँ आएगा", date: $("date").value, body: $("body").value.trim(), video: $("video").value.trim(), image: pic || editing?.image || "" });
+const preview = () => { const v = val(), c = postCard({ ...v, image: "" }); if (v.image) { const i = el("img", "pic"); i.src = v.image; i.alt = ""; c.firstChild.replaceWith(i); } c.tabIndex = -1; $("prev").replaceChildren(c); };
+const reset = () => { editing = null; pic = ""; $("f").reset(); $("date").value = today(); $("ft").textContent = "नई पोस्ट"; $("go").textContent = "वेबसाइट पर डालें"; $("cancel").hidden = true; preview(); };
+const old = () => $("old").replaceChildren(...posts.map(x => {
+  const d = el("div", "item"), e = el("button", "", "बदलें"), k = el("button", "", "हटाएँ");
+  e.onclick = () => { reset(); editing = x; for (const n of ["type", "title", "date", "body", "video"]) $(n).value = x[n] || ""; $("ft").textContent = "पोस्ट बदलें"; $("go").textContent = "बदलाव सेव करें"; $("cancel").hidden = false; $("share").hidden = true; say(""); preview(); scrollTo(0, 0); };
+  k.onclick = async () => { if (!confirm(`"${x.title}" वेबसाइट से हट जाएगी। हटाएँ?`)) return; k.disabled = true; try { await change(a => a.filter(y => y.id !== x.id), "पोस्ट हटाई"); if (editing?.id === x.id) reset(); say("पोस्ट हटा दी गई।", "ok"); } catch (z) { k.disabled = false; say(z.message, "bad"); } };
+  d.append(el("span", "", x.title), e, k); return d;
+}));
+const view = on => { $("login").hidden = on; $("out").hidden = !on; $("go").disabled = !on; };
+async function enter() { try { await load(); localStorage.setItem(KEY, token); view(true); old(); say(""); } catch (e) { if (e.status === 401) localStorage.removeItem(KEY); view(false); say(e.message || "इंटरनेट जाँचें।", "bad"); } }
+$("login").querySelector("form").onsubmit = e => { e.preventDefault(); token = $("tok").value.trim(); $("tok").value = ""; enter(); };
+$("out").onclick = () => { localStorage.removeItem(KEY); token = ""; posts = []; old(); view(false); };
+$("cancel").onclick = () => { reset(); say(""); };
+$("f").oninput = preview;
+$("image").onchange = () => { if (pic) URL.revokeObjectURL(pic); const f = $("image").files[0]; pic = f ? URL.createObjectURL(f) : ""; preview(); };
+$("f").onsubmit = async e => {
+  e.preventDefault(); $("go").disabled = true; $("share").hidden = true;
+  try {
+    const v = val(), was = editing, id = was?.id || "p" + Date.now().toString(36), im = $("image").files[0], pd = $("pdf").files[0], stamp = Date.now().toString(36);
+    if (v.video && !ytLink(v.video)) throw new Error("YouTube का लिंक सही नहीं है। वीडियो या प्लेलिस्ट का लिंक डालें।");
+    if (pd && pd.size > 20 * 1048576) throw new Error("PDF 20 MB से बड़ी है। छोटी PDF डालें।");
+    const post = { id, type: v.type, title: v.title, date: v.date, body: v.body };
+    if (v.video) post.video = v.video;
+    if (was?.image) post.image = was.image; if (was?.pdf) post.pdf = was.pdf;
+    if (im) { say("फ़ोटो जा रही है…"); post.image = `uploads/${id}-${stamp}.jpg`; await put(post.image, await b64(await shrink(im)), "फ़ोटो"); }
+    if (pd) { say("PDF जा रही है…"); post.pdf = `uploads/${id}-${stamp}.pdf`; await put(post.pdf, await b64(pd), "PDF"); }
+    say("पोस्ट जा रही है…");
+    await change(a => was ? a.map(x => x.id === id ? post : x) : [post, ...a], was ? "पोस्ट बदली" : "नई पोस्ट");
+    reset(); say("हो गया। एक-दो मिनट में वेबसाइट पर दिखेगी।", "ok");
+    $("share").href = "https://wa.me/?text=" + encodeURIComponent(post.title + "\n" + base + "#post=" + id); $("share").hidden = false;
+  } catch (z) { say(z.status || /[\u0900-\u097f]/.test(z.message) ? z.message : "पोस्ट नहीं गई। इंटरनेट जाँचकर दोबारा दबाएँ।", "bad"); }
+  $("go").disabled = false;
+};
+reset(); view(false); if (token) enter();
+}
+</script>
+</body>
+</html>
